@@ -3,6 +3,10 @@
 
 A real-time facial emotion detection desktop application built with **Python**, **OpenCV**, **DeepFace**, and **Tkinter**. Supports both live webcam detection and static image analysis, with a bilingual (English/Arabic) dark-themed interface.
 
+📖 **Documentation:** [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) explains how the app works and how each image is processed.
+
+🎞️ **Presentation:** [docs/presentation/presentation.pdf](docs/presentation/presentation.pdf), or download [presentation.html](docs/presentation/presentation.html) and open it in a browser.
+
 ---
 
 ## 📋 Requirements
@@ -121,6 +125,10 @@ emotion_project/
 ├── requirements.txt                  ← Python dependencies list
 ├── run.bat                           ← One-click Windows launcher
 ├── haarcascade_frontalface_default.xml  ← Face detection classifier
+│
+├── docs/
+│   ├── DOCUMENTATION.md              ← Full project documentation
+│   └── presentation/                 ← Slides (HTML and PDF)
 │
 └── .venv/                            ← Virtual environment (auto-created)
     └── Scripts/
