@@ -52,7 +52,8 @@ python -m venv .venv
 **Option A — Double-click** `run.bat` in the project folder
 
 **Option B — Terminal:**
-```bash .venv\Scripts\python emotion_detection.py
+```bash
+.venv\Scripts\python emotion_detection.py
 ```
 
 ---
