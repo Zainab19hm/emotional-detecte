@@ -1,160 +1,224 @@
 # 🎭 Facial Emotion Recognition System
 ### نظام التعرف على المشاعر بالذكاء الاصطناعي
 
-A real-time facial emotion detection desktop application built with **Python**, **OpenCV**, **DeepFace**, and **Tkinter**. Supports both live webcam detection and static image analysis, with a bilingual (English/Arabic) dark-themed interface.
+A Windows desktop app that finds faces in a **live webcam feed** or a **saved photo** and recognizes the emotion each face shows. It gives a percentage for each of 7 emotions, in a dark English and Arabic interface.
+
+It is written in Python with **OpenCV** (face detection), **DeepFace** (a pre-trained neural network) and **Tkinter** (the window).
+
+## Contents
+
+1. [What is in this folder](#1-what-is-in-this-folder)
+2. [Requirements](#2-requirements)
+3. [Install and run](#3-install-and-run)
+4. [How to use the app](#4-how-to-use-the-app)
+5. [How it works](#5-how-it-works)
+6. [The model and the dataset](#6-the-model-and-the-dataset)
+7. [The code](#7-the-code)
+8. [Troubleshooting](#8-troubleshooting)
+9. [Limitations](#9-limitations)
 
 ---
 
-## 📋 Requirements
+## 1. What is in this folder
 
-| Requirement | Version |
+| File | What it is |
 |---|---|
-| Python | 3.9 – 3.11 |
-| Operating System | Windows 10 / 11 |
-| Webcam | Required for Live Camera mode |
-| Internet | Required **first run only** (to download model weights) |
+| `README.md` | This guide |
+| `emotion_detection.py` | The whole application |
+| `emotion_detection.ipynb` | The same code as a Jupyter notebook, explained in 12 steps |
+| `requirements.txt` | The Python packages to install |
+| `run.bat` | Double-click launcher, for use after the installation |
+| `haarcascade_frontalface_default.xml` | Backup copy of OpenCV's face detector |
+| [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) | Full technical documentation |
+| [docs/presentation/presentation.pdf](docs/presentation/presentation.pdf) | The project slides as a PDF |
+| [docs/presentation/presentation.html](docs/presentation/presentation.html) | The same slides for a web browser |
+
+Two things are **not included**, to keep the project small. Both are downloaded during setup:
+
+- **The Python packages** (TensorFlow, OpenCV and others), installed in step 3 below.
+- **The emotion model weights** (about 6 MB), downloaded by DeepFace the first time you analyze a face.
 
 ---
 
-## ⚡ Quick Setup (Step by Step)
+## 2. Requirements
 
-### Step 1 — Clone or Download the Project
+| Requirement | Details |
+|---|---|
+| Operating system | Windows 10 or 11 |
+| Python | **3.11, 64-bit** (the version the project was built with). Get it from [python.org](https://www.python.org/downloads/) and tick **"Add python.exe to PATH"** in the installer |
+| Free disk space | About 3 GB for the Python packages |
+| Internet | For the installation and the first analysis. After that the app works offline |
+| Webcam | Only for Live Camera mode |
 
-Place the project folder anywhere on your computer. The folder should contain:
-```
-emotion_project/
-├── emotion_detection.py
-├── requirements.txt
-├── run.bat
-└── haarcascade_frontalface_default.xml
-```
+---
 
-### Step 2 — Open a Terminal in the Project Folder
+## 3. Install and run
 
-Right-click inside the project folder → **"Open in Terminal"** (or PowerShell)
+**Step 1. Extract the zip.** Do not run the app from inside the zip file.
 
-### Step 3 — Create a Virtual Environment
+**Step 2. Open a terminal in the project folder.** Open the folder that contains `emotion_detection.py`, right-click an empty area and choose **Open in Terminal**.
 
-```bash
+**Step 3. Create a virtual environment and install the packages** (once only):
+
+```powershell
 python -m venv .venv
 ```
 
-### Step 4 — Install Dependencies
-
-```bash
-.venv\Scripts\pip install -r requirements.txt
+```powershell
+.venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-> ⚠️ **Note:** The first install downloads TensorFlow (~350 MB) and OpenCV (~40 MB). Make sure you have a stable internet connection. If it times out, just run the same command again — pip will resume from cache.
+TensorFlow is a large download (about 350 MB), so this can take several minutes. If the connection drops, run the same command again.
 
-### Step 5 — Run the Application
+**Step 4. Fix OpenCV** (once only). DeepFace also installs a second copy of OpenCV that cannot open windows, which can break Live Camera. These two commands remove it and restore the right one:
 
-**Option A — Double-click** `run.bat` in the project folder
+```powershell
+.venv\Scripts\python -m pip uninstall -y opencv-contrib-python-headless
+```
 
-**Option B — Terminal:**
-```bash
+```powershell
+.venv\Scripts\python -m pip install --force-reinstall --no-deps opencv-python==4.10.0.84
+```
+
+pip may warn that DeepFace requires `opencv-contrib-python-headless`. You can ignore this warning.
+
+**Step 5. Start the app.** There are two ways. Both open the same window.
+
+**Option A: Desktop app.** Double-click `run.bat`, or run:
+
+```powershell
 .venv\Scripts\python emotion_detection.py
 ```
 
----
+**Option B: Jupyter notebook.** Install Jupyter (once only):
 
-## 🚀 First Run Note
+```powershell
+.venv\Scripts\python -m pip install notebook
+```
 
-On the **very first launch**, DeepFace will automatically download the emotion model weights (~6 MB):
-- `haarcascade_frontalface_default.xml`
-- `facial_expression_model_weights.h5`
+Then open the notebook:
 
-These are saved to `C:\Users\<YourName>\.deepface\weights\` and are **only downloaded once**.
+```powershell
+.venv\Scripts\python -m notebook emotion_detection.ipynb
+```
 
----
+Run all the cells from top to bottom. The last cell opens the app window. If you do not see it, look behind the browser.
 
-## 🖥️ How to Use the Application
+You can also open `emotion_detection.ipynb` in VS Code with the Python and Jupyter extensions. Choose the `.venv` kernel, then click **Run All**.
 
-### Main Window
-
-| Element | Description |
-|---|---|
-| **📷 Live Camera** button | Starts real-time webcam emotion detection |
-| **📁 Upload Image** button | Opens a file picker to analyze a saved photo |
-| **Image Preview** (left panel) | Displays the annotated image/frame with face bounding boxes |
-| **Analysis Results** (right panel) | Shows dominant emotion + Arabic translation + 7-emotion probability bars |
-| **Status Badge** | Shows current state: Ready / Analyzing / Camera Running / Complete |
-
-### Live Camera Mode
-
-1. Click **📷 Live Camera**
-2. A new OpenCV window opens with your webcam feed
-3. Faces are detected automatically with colored bounding boxes
-4. Emotion label and confidence % shown above each face
-5. Probability bars displayed beside each detected face
-6. Press **`Q`** on the camera window to close it and return to the main GUI
-
-### Upload Image Mode
-
-1. Click **📁 Upload Image**
-2. A file picker opens — select any `.jpg`, `.jpeg`, `.png`, `.bmp`, or `.webp` file
-3. The system analyzes the image (may take 2–5 seconds)
-4. The annotated image is shown in the preview panel
-5. Full emotion breakdown is displayed on the right panel
+The window can take a little while to appear, because TensorFlow has to load first. The first analysis is also slower, because DeepFace downloads the model weights to `C:\Users\<YourName>\.deepface\weights\`. This happens only once.
 
 ---
 
-## 📦 Dependencies
+## 4. How to use the app
 
-| Package | Version | Purpose |
+### 📁 Upload Image
+
+1. Click **Upload Image** and choose a `.jpg`, `.jpeg`, `.png`, `.bmp` or `.webp` photo.
+2. The photo appears on the left. Every face has a colored box with its emotion and confidence.
+3. The panel on the right shows the main emotion in English and Arabic, the number of faces, and a bar for each of the 7 emotions. If there are several faces, the panel shows the largest one.
+
+### 📷 Live Camera
+
+1. Click **Live Camera**. The webcam opens in its own window.
+2. Each face gets a box, its emotion and 7 probability bars. A new face shows `...` until it has been analyzed.
+3. Press **Q** in the camera window to return to the app.
+
+### The 7 emotions
+
+| Emotion | Arabic | Color |
 |---|---|---|
-| `opencv-python` | 4.10.0.84 | Face detection & video capture |
-| `deepface` | latest | CNN-based emotion recognition |
-| `tensorflow` | 2.21.x | Deep learning backend for DeepFace |
-| `tf-keras` | 2.21.x | Keras compatibility layer |
-| `numpy` | latest | Image array processing |
-| `pillow` | latest | Image rendering in Tkinter GUI |
+| Happy | سعيد | Green |
+| Sad | حزين | Blue |
+| Angry | غاضب | Red |
+| Surprise | مندهش | Yellow |
+| Fear | خائف | Purple |
+| Disgust | اشمئزاز | Orange |
+| Neutral | محايد | Gray |
 
 ---
 
-## 🗂️ Project Structure
+## 5. How it works
 
-```
-emotion_project/
-│
-├── emotion_detection.py              ← Main application file
-├── requirements.txt                  ← Python dependencies list
-├── run.bat                           ← One-click Windows launcher
-├── haarcascade_frontalface_default.xml  ← Face detection classifier
-│
-└── .venv/                            ← Virtual environment (auto-created)
-    └── Scripts/
-        ├── python.exe
-        └── pip.exe
-```
+Each photo goes through 6 stages:
+
+| Stage | What happens |
+|---|---|
+| 1. Load | The photo is read as a color image. Arabic file and folder names work |
+| 2. Grayscale | A gray copy is made, because face detection needs only light and dark patterns |
+| 3. Find faces | OpenCV's **Haar Cascade** returns a box around each face |
+| 4. Prepare the face | **DeepFace** aligns and crops the face, then shrinks it to 48 × 48 gray pixels |
+| 5. Recognize the emotion | A **convolutional neural network (CNN)** gives 7 percentages. The highest is the main emotion |
+| 6. Show the result | Each face box is matched to its own emotion, then drawn on the image |
+
+Live Camera uses the same stages. To stay fast, it finds faces in every frame but runs the neural network only on every 5th frame.
+
+Both modes run in background threads, so the main window does not freeze. The [full documentation](docs/DOCUMENTATION.md) explains every stage in detail, with diagrams and formulas.
 
 ---
 
-## 🔧 Troubleshooting
+## 6. The model and the dataset
+
+- **Model:** DeepFace's ready-made emotion CNN, with 5 convolution layers and about 1.49 million parameters.
+- **Dataset:** the model was trained on **FER-2013**, which has about 35,900 grayscale face photos of 48 × 48 pixels, labeled with the 7 emotions above.
+- **We did not train the model ourselves.** The project uses DeepFace's pre-trained weights, so the dataset is not included and is not needed to run the app.
+
+---
+
+## 7. The code
+
+Everything is in `emotion_detection.py`. The notebook `emotion_detection.ipynb` has the same code, split into steps:
+
+| Part | What it does |
+|---|---|
+| `emotion_bgr`, `emotion_hex`, `emotion_arabic` | The colors and Arabic name of each emotion |
+| `analyze_faces()` | Runs DeepFace and gives every face its own result |
+| `_match_boxes()`, `_iou()` | Match face boxes by how much they overlap |
+| `main_face()` | Picks the largest face for the results panel |
+| `draw_face_label()`, `draw_emotion_bar()`, `draw_info_panel()` | Draw the boxes, bars and header |
+| `run_live_camera()` | The webcam loop |
+| `EmotionDetectionApp` | The Tkinter window, its buttons and the photo analysis |
+| `main()` | Starts the app |
+
+**Package versions** (set in `requirements.txt`):
+
+| Package | Version | Used for |
+|---|---|---|
+| `opencv-python` | 4.10.0.84 | Camera, images, face detection, drawing |
+| `deepface` | 0.0.104 | Face preparation and the emotion model |
+| `tensorflow` | 2.21.0 | Runs the neural network |
+| `tf-keras` | 2.21.0 | Keras layers used by DeepFace |
+| `numpy` | 2.4.6 | Images as number arrays |
+| `pillow` | 13.0.0 | Shows images in the window |
+
+---
+
+## 8. Troubleshooting
 
 | Problem | Solution |
 |---|---|
-| `ModuleNotFoundError: deepface` | Run `.venv\Scripts\pip install -r requirements.txt` again |
-| `Error: Cannot open camera!` | Make sure no other app (Teams, Zoom, etc.) is using the webcam |
-| App window doesn't appear | Check your Windows taskbar — the window may be loading in background |
-| Image shows broken characters | Use `.jpg` or `.png` files with simple ASCII file names |
-| First run is very slow | Normal — DeepFace downloads model weights (~6 MB) once |
-| `pip` install times out | Re-run the install command — pip resumes from cache |
+| `python` is not recognized | Install Python 3.11, tick **"Add python.exe to PATH"**, then open a new terminal |
+| `run.bat` says it cannot find the path | The virtual environment is missing. Do step 3 of the installation first |
+| `ModuleNotFoundError` | Run `.venv\Scripts\python -m pip install -r requirements.txt` again |
+| The installation stops or times out | Run the same command again |
+| Live Camera fails with "The function is not implemented" | Do step 4 of the installation (Fix OpenCV) |
+| "Could not open webcam" | Close other apps that use the camera (Teams, Zoom), and allow camera access in Windows privacy settings |
+| "Failed to analyze image" the first time | Check the internet connection. The model weights have to download once |
+| A face is not found | Use a clear, front-facing photo in good light |
 
 ---
 
-## 👨‍💻 Technologies Used
+## 9. Limitations
 
-- **Python 3.11** — Core programming language
-- **OpenCV** — Real-time computer vision, face detection via Haar Cascades
-- **DeepFace** — Pre-trained CNN model (FER-2013 dataset) for emotion classification
-- **TensorFlow / tf-Keras** — Deep learning backend
-- **Tkinter** — Native Python GUI framework
-- **Pillow (PIL)** — Image display and conversion in GUI
-- **Threading** — Non-blocking camera and analysis operations
+- It works best on clear, front-facing faces. Side views, masks and strong shadows are often missed.
+- Similar expressions can be confused, such as fear with surprise, or sad with neutral.
+- Live video can stutter on slower computers while the neural network runs.
+- The app reads the **expression on a face**, not what a person truly feels. It should not be used to make decisions about people.
+
+Ideas for future work are at the end of the [full documentation](docs/DOCUMENTATION.md#limitations-and-future-work).
 
 ---
 
-## 📄 License
+## License
 
-This project is developed for academic/educational purposes.
+This project was developed for academic and educational purposes.

@@ -26,7 +26,7 @@ face_cascade = cv2.CascadeClassifier(cascade_path)
 # ── Emotion Dictionaries & Colors ─────────────────────────────
 # Colors in BGR for OpenCV
 emotion_bgr = {
-    'happy':    (46, 204, 113),   # Green
+    'happy':    (113, 204, 46),   # Green
     'sad':      (219, 152, 52),   # Blue
     'angry':    (60, 76, 231),    # Red
     'surprise': (15, 196, 241),   # Yellow
@@ -55,6 +55,109 @@ emotion_arabic = {
     'disgust':  'اشمئزاز 🤢',
     'neutral':  'محايد 😐'
 }
+
+# ============================================================
+# Per-Face Emotion Analysis
+# ============================================================
+# A DeepFace face counts as the same face as a Haar box when their
+# boxes overlap at least this much (intersection over union).
+MATCH_IOU = 0.3
+# In live mode, faces move between analyses, so tracking is looser.
+TRACK_IOU = 0.1
+
+def _iou(a, b):
+    """Intersection over union of two (x, y, w, h) boxes"""
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    ix = max(0, min(ax + aw, bx + bw) - max(ax, bx))
+    iy = max(0, min(ay + ah, by + bh) - max(ay, by))
+    inter = ix * iy
+    union = aw * ah + bw * bh - inter
+    return inter / union if union > 0 else 0.0
+
+def _match_boxes(boxes_a, boxes_b, min_iou):
+    """Pair each box in boxes_a with at most one box in boxes_b, best overlap first.
+    Returns a list: for each box in boxes_a, the index of its partner in boxes_b, or None."""
+    pairs = sorted(
+        ((_iou(a, b), i, j) for i, a in enumerate(boxes_a) for j, b in enumerate(boxes_b)),
+        reverse=True
+    )
+    match = [None] * len(boxes_a)
+    used_b = set()
+    for score, i, j in pairs:
+        if score < min_iou:
+            break
+        if match[i] is None and j not in used_b:
+            match[i] = j
+            used_b.add(j)
+    return match
+
+def _region_box(result):
+    reg = result.get('region', {})
+    return (int(reg.get('x', 0)), int(reg.get('y', 0)), int(reg.get('w', 0)), int(reg.get('h', 0)))
+
+def _face_entry(box, result, fallback=False):
+    dominant = result['dominant_emotion']
+    scores = result['emotion']
+    return {
+        'box': tuple(int(v) for v in box),
+        'emotion': dominant,
+        'scores': scores,
+        'confidence': float(scores.get(dominant, 0)),
+        'fallback': fallback,   # True when no face was found and the whole image was used
+    }
+
+def analyze_faces(img, haar_boxes):
+    """Give every face its own emotion result.
+
+    DeepFace runs once on the whole image and returns one result per face it
+    finds. Each Haar box is matched to the DeepFace face it overlaps most.
+    A Haar face that DeepFace missed is analyzed on its own crop. Faces that
+    DeepFace found but Haar missed are kept too.
+    Returns a list of face entries: Haar faces first (in Haar order), then extras.
+    """
+    img_h, img_w = img.shape[:2]
+    results = DeepFace.analyze(img, actions=['emotion'], enforce_detection=False, silent=True)
+
+    # With enforce_detection=False and no face found, DeepFace returns the whole image as the "face"
+    found = [r for r in results if _region_box(r) != (0, 0, img_w, img_h)]
+    found_boxes = [_region_box(r) for r in found]
+
+    entries = []
+    match = _match_boxes(haar_boxes, found_boxes, MATCH_IOU)
+    for box, j in zip(haar_boxes, match):
+        if j is not None:
+            entries.append(_face_entry(box, found[j]))
+        else:
+            x, y, w, h = (int(v) for v in box)
+            crop = img[y:y + h, x:x + w]
+            crop_result = DeepFace.analyze(crop, actions=['emotion'], enforce_detection=False,
+                                           detector_backend='skip', silent=True)[0]
+            entries.append(_face_entry(box, crop_result))
+
+    used = {j for j in match if j is not None}
+    for j, r in enumerate(found):
+        if j not in used:
+            entries.append(_face_entry(found_boxes[j], r))
+
+    if not entries:
+        # No face anywhere: keep the old behavior and report the whole-image result
+        entries.append(_face_entry(_region_box(results[0]), results[0], fallback=True))
+    return entries
+
+def main_face(entries):
+    """The largest face, used for the results panel and the camera header"""
+    return max(entries, key=lambda e: e['box'][2] * e['box'][3]) if entries else None
+
+def draw_face_label(frame, box, text, color, thickness, scale):
+    """Draw a colored box around a face with a filled label above it"""
+    x, y, w, h = box
+    cv2.rectangle(frame, (x, y), (x + w, y + h), color, thickness)
+    (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 2)
+    pad = 10 if thickness < 3 else 12
+    cv2.rectangle(frame, (x, y - th - pad), (x + tw + 10, y), color, -1)
+    cv2.putText(frame, text, (x + 5, y - pad // 2),
+                cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), 2)
 
 # ============================================================
 # Helper Functions for Live Camera Feed
@@ -112,7 +215,7 @@ def run_live_camera(on_close_callback=None):
 
     current_emotion = "neutral"
     emotion_confidence = 0.0
-    all_emotions = {}
+    last_faces = []        # per-face results from the most recent DeepFace run
     frame_counter = 0
     ANALYZE_EVERY = 5
 
@@ -132,34 +235,33 @@ def run_live_camera(on_close_callback=None):
                 minSize=(60, 60)
             )
 
-            # Analyze emotion every N frames
-            if frame_counter % ANALYZE_EVERY == 0 and len(faces) > 0:
+            boxes = [tuple(int(v) for v in f) for f in faces]
+
+            # Analyze emotion every N frames, one result per face
+            if frame_counter % ANALYZE_EVERY == 0 and boxes:
                 try:
-                    result = DeepFace.analyze(
-                        frame,
-                        actions=['emotion'],
-                        enforce_detection=False,
-                        silent=True
-                    )
-                    current_emotion = result[0]['dominant_emotion']
-                    all_emotions = result[0]['emotion']
-                    emotion_confidence = float(all_emotions.get(current_emotion, 0))
+                    last_faces = analyze_faces(frame, boxes)
                 except Exception:
                     pass
 
-            # Draw on detected faces
-            for (x, y, w, h) in faces:
-                color = emotion_bgr.get(current_emotion, (0, 255, 0))
-                cv2.rectangle(frame, (x, y), (x + w, y + h), color, 2)
+            # Between analyses faces move a little: follow each one by its overlap with the last results
+            match = _match_boxes(boxes, [e['box'] for e in last_faces], TRACK_IOU)
+            tracked = []
+            for box, j in zip(boxes, match):
+                if j is None:
+                    # New face, not analyzed yet
+                    draw_face_label(frame, box, "...", emotion_bgr['neutral'], 2, 0.7)
+                    continue
+                face = last_faces[j]
+                tracked.append({**face, 'box': box})
+                color = emotion_bgr.get(face['emotion'], (0, 255, 0))
+                draw_face_label(frame, box, face['emotion'].upper(), color, 2, 0.7)
+                draw_emotion_bar(frame, face['scores'], box[0], box[1], box[2])
 
-                label = f"{current_emotion.upper()}"
-                (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
-                cv2.rectangle(frame, (x, y - th - 10), (x + tw + 10, y), color, -1)
-                cv2.putText(frame, label, (x + 5, y - 5),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-
-                if all_emotions:
-                    draw_emotion_bar(frame, all_emotions, x, y, w)
+            main = main_face(tracked)
+            if main:
+                current_emotion = main['emotion']
+                emotion_confidence = main['confidence']
 
             draw_info_panel(frame, current_emotion, emotion_confidence, len(faces))
             cv2.imshow('Real-Time Emotion Detection - [Press Q to Return]', frame)
@@ -400,7 +502,7 @@ class EmotionDetectionApp:
         # ── Bottom Status Bar ─────────────────────────────────
         self.bottom_bar = tk.Label(
             self.root,
-            text=" Antigravity AI Emotion Detection System | Student Project Ready",
+            text=" AI Emotion Detection System | Student Project",
             font=("Segoe UI", 9),
             bg="#15171e",
             fg="#6b7280",
@@ -476,45 +578,25 @@ class EmotionDetectionApp:
                 minSize=(40, 40)
             )
 
-            # Analyze emotion with DeepFace
-            result = DeepFace.analyze(
-                img,
-                actions=['emotion'],
-                enforce_detection=False,
-                silent=True
-            )
+            # Analyze emotion with DeepFace: one result per face
+            boxes = [tuple(int(v) for v in f) for f in faces]
+            face_results = analyze_faces(img, boxes)
 
-            dominant_emotion = result[0]['dominant_emotion']
-            emotions_dict = result[0]['emotion']
-            confidence = float(emotions_dict.get(dominant_emotion, 0))
-
-            # Annotate image
+            # Annotate image: each face gets its own emotion, color and confidence
             annotated = img.copy()
-            if len(faces) > 0:
-                for (x, y, w, h) in faces:
-                    color = emotion_bgr.get(dominant_emotion, (0, 255, 0))
-                    cv2.rectangle(annotated, (x, y), (x + w, y + h), color, 3)
+            for face in face_results:
+                if face['box'][2] > 0 and face['box'][3] > 0:
+                    color = emotion_bgr.get(face['emotion'], (0, 255, 0))
+                    label = f"{face['emotion'].upper()} ({face['confidence']:.1f}%)"
+                    draw_face_label(annotated, face['box'], label, color, 3, 0.75)
 
-                    label = f"{dominant_emotion.upper()} ({confidence:.1f}%)"
-                    (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.75, 2)
-                    cv2.rectangle(annotated, (x, y - th - 12), (x + tw + 10, y), color, -1)
-                    cv2.putText(annotated, label, (x + 5, y - 6),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.75, (255, 255, 255), 2)
-            else:
-                # If Haar missed but DeepFace detected face region
-                reg = result[0].get('region', {})
-                rx, ry, rw, rh = reg.get('x', 0), reg.get('y', 0), reg.get('w', 0), reg.get('h', 0)
-                if rw > 0 and rh > 0:
-                    color = emotion_bgr.get(dominant_emotion, (0, 255, 0))
-                    cv2.rectangle(annotated, (rx, ry), (rx + rw, ry + rh), color, 3)
-                    label = f"{dominant_emotion.upper()} ({confidence:.1f}%)"
-                    (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.75, 2)
-                    cv2.rectangle(annotated, (rx, ry - th - 12), (rx + tw + 10, ry), color, -1)
-                    cv2.putText(annotated, label, (rx + 5, ry - 6),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.75, (255, 255, 255), 2)
+            # The results panel shows the largest face
+            main = main_face(face_results)
+            face_count = sum(1 for f in face_results if not f['fallback'])
 
             # Update GUI on main thread
-            self.root.after(0, self._display_results, annotated, dominant_emotion, confidence, emotions_dict, len(faces))
+            self.root.after(0, self._display_results, annotated, main['emotion'], main['confidence'],
+                            main['scores'], face_count)
 
         except Exception as e:
             self.root.after(0, lambda: messagebox.showerror("Analysis Error", f"Failed to analyze image:\n{str(e)}"))
@@ -540,7 +622,10 @@ class EmotionDetectionApp:
         hex_color = emotion_hex.get(dominant, "#ffffff")
         self.lbl_dominant_val.configure(text=f"{dominant.upper()} ({confidence:.1f}%)", fg=hex_color)
         self.lbl_dominant_arabic.configure(text=emotion_arabic.get(dominant, ''))
-        self.lbl_faces_count.configure(text=f"Faces Detected: {face_count}")
+        faces_text = f"Faces Detected: {face_count}"
+        if face_count > 1:
+            faces_text += " (showing the largest face)"
+        self.lbl_faces_count.configure(text=faces_text)
 
         # Update Probability Bars
         for emotion, row in self.bar_rows.items():
@@ -557,7 +642,11 @@ class EmotionDetectionApp:
             pct_lbl.configure(text=f"{score:.1f}%", fg=bar_color if score > 15 else "#9ca3af")
 
         self.status_badge.configure(text="Analysis Complete", fg="#10b981")
-        self.bottom_bar.configure(text=f" Analysis complete: Dominant emotion is {dominant.upper()} ({confidence:.1f}%)")
+        if face_count > 1:
+            self.bottom_bar.configure(text=f" Analysis complete: {face_count} faces, each labeled in the image. "
+                                           f"Largest face: {dominant.upper()} ({confidence:.1f}%)")
+        else:
+            self.bottom_bar.configure(text=f" Analysis complete: Dominant emotion is {dominant.upper()} ({confidence:.1f}%)")
 
 # ============================================================
 # Application Entry Point

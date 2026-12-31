@@ -1,5 +1,6 @@
 opencv-python==4.10.0.84
-deepface
-tf-keras
-numpy
-pillow
+deepface==0.0.104
+tensorflow==2.21.0
+tf-keras==2.21.0
+numpy==2.4.6
+pillow==13.0.0
