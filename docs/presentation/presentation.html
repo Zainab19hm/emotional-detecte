@@ -72,6 +72,7 @@ h3 {
 .small { font-size: 24px; line-height: 1.4; }
 .quiet { color: #8A93A6; }
 .accent { color: #5AA9FF; }
+.mono, .code { font-variant-ligatures: none; }
 .mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
 .code {
   font-family: 'JetBrains Mono', 'Courier New', monospace;
@@ -198,7 +199,7 @@ x-connector { color: #6B7488; border-width: 2px; }
 <div class="grow rise" style="--i:4; border-left:4px solid #5AA9FF; padding:4px 0 4px 24px;"><p style="font-family:'Space Grotesk', Arial, sans-serif; font-size:48px; font-weight:600; color:#F2F4F8; line-height:1.1;">EN + AR</p><p class="small quiet">bilingual interface</p></div>
 <div class="grow rise" style="--i:5; border-left:4px solid #5AA9FF; padding:4px 0 4px 24px;"><p style="font-family:'Space Grotesk', Arial, sans-serif; font-size:48px; font-weight:600; color:#F2F4F8; line-height:1.1;">Threaded</p><p class="small quiet">the window stays responsive</p></div>
 </div>
-<aside>The whole app is one Python file. The blue and green bars match the colors of the two buttons in the app. Both modes give the same result: a dominant emotion with its confidence and a score for all seven emotions. The camera and the analysis run on background threads, so the window never freezes.</aside>
+<aside>The whole app is one Python file, and the same code is also available as a Jupyter notebook. The blue and green bars match the colors of the two buttons in the app. Both modes give the same result: a dominant emotion with its confidence and a score for all seven emotions. The camera and the analysis run on background threads, so the window never freezes.</aside>
 </section>
 <section id="emotions">
 <p class="eyebrow">The output</p>
@@ -228,8 +229,8 @@ x-connector { color: #6B7488; border-width: 2px; }
 <tr><td><b>DeepFace</b></td><td>0.0.104</td><td>Face alignment and the pre-trained emotion CNN</td></tr>
 <tr><td><b>TensorFlow</b></td><td>2.21.0</td><td>Runs the neural network</td></tr>
 <tr><td><b>tf-keras</b></td><td>2.21.0</td><td>Keras layers DeepFace uses to build the CNN</td></tr>
-<tr><td><b>NumPy</b></td><td>latest</td><td>Images as number arrays; Unicode-safe file reading</td></tr>
-<tr><td><b>Pillow</b></td><td>latest</td><td>Resizes and converts the result for the window</td></tr>
+<tr><td><b>NumPy</b></td><td>2.4.6</td><td>Images as number arrays; Unicode-safe file reading</td></tr>
+<tr><td><b>Pillow</b></td><td>13.0.0</td><td>Resizes and converts the result for the window</td></tr>
 <tr><td><b>Tkinter</b></td><td>built in</td><td>Window, buttons, preview and result bars</td></tr>
 <tr><td><b>threading</b></td><td>built in</td><td>Runs camera and analysis without freezing the window</td></tr>
 </table>
@@ -244,8 +245,11 @@ x-connector { color: #6B7488; border-width: 2px; }
 <div class="box" style="left:904px; top:152px; width:760px;"><h3>Upload Image thread · _process_image()</h3><p>Reads one photo, analyzes it, draws boxes</p></div>
 <div style="position:absolute; left:0px; top:304px; width:1664px; height:168px; box-sizing:border-box; background:#171A23; border:2px solid #2A3040; border-radius:20px;"></div>
 <p class="eyebrow" style="position:absolute; left:24px; top:312px; width:600px; margin:0;">Shared detection core</p>
-<div class="box" style="left:24px; top:348px; width:790px;"><h3>Haar Cascade (OpenCV)</h3><p>Where are the faces? Returns boxes (x, y, w, h)</p></div>
-<div class="box hot" style="left:850px; top:348px; width:790px;"><h3>DeepFace emotion CNN</h3><p>What do they show? Returns 7 percentages</p></div>
+<div class="box" style="left:24px; top:348px; width:500px;"><h3>Haar Cascade (OpenCV)</h3><p>Where? Boxes (x, y, w, h)</p></div>
+<div class="box hot" style="left:582px; top:348px; width:500px;"><h3>DeepFace emotion CNN</h3><p>What? 7 percentages per face</p></div>
+<div class="box" style="left:1140px; top:348px; width:500px;"><h3>Match by overlap</h3><p>Each face gets its own emotion</p></div>
+<p style="position:absolute; left:524px; top:382px; width:58px; text-align:center; font-size:32px;">+</p>
+<svg class="x-conn"><path d="M1082 402 L1140 402" marker-end="url(#arrow)"/></svg>
 <div class="box" style="left:0px; top:516px; width:760px;"><h3>OpenCV camera window</h3><p>Boxes, labels and bars; press Q to close</p></div>
 <div class="box" style="left:904px; top:516px; width:760px;"><h3>Results panel</h3><p>Marked-up image and 7 colored bars</p></div>
 <svg class="x-conn"><path d="M560 108 L560 152" marker-end="url(#arrow)"/></svg>
@@ -261,12 +265,12 @@ x-connector { color: #6B7488; border-width: 2px; }
 <p class="elabel" style="left:394px; top:478px;">marked-up frame</p>
 <p class="elabel" style="left:1298px; top:478px;">image + 7 scores</p>
 </div>
-<aside>The app has three layers. The Tkinter window only handles buttons and display. Each button starts a background thread, so the window never freezes while the neural network runs. Both threads use the same detection core: the Haar Cascade says where the faces are, and the DeepFace CNN says what emotion they show. The upload thread sends its results back with root.after, because only the main thread may change Tkinter widgets.</aside>
+<aside>The app has three layers. The Tkinter window only handles buttons and display. Each button starts a background thread, so the window never freezes while the neural network runs. Both threads use the same detection core: the Haar Cascade says where the faces are, and the DeepFace CNN says what emotion they show. The function analyze_faces then matches the two by how much their boxes overlap, so each face gets its own emotion. The upload thread sends its results back with root.after, because only the main thread may change Tkinter widgets.</aside>
 </section>
 <section id="statement" class="statement" data-transition="fade">
 <p class="eyebrow rise" style="--i:0;">The most important part</p>
 <h1 class="rise" style="--i:1; width:1400px; margin:0 0 40px;">How a photo becomes an emotion</h1>
-<p class="rise" style="--i:2; font-family:'Space Grotesk', Arial, sans-serif; font-size:44px; font-weight:500;">6 stages · 2 paths · 1 answer</p>
+<p class="rise" style="--i:2; font-family:'Space Grotesk', Arial, sans-serif; font-size:44px; font-weight:500;">6 stages · 2 paths · 1 answer per face</p>
 <aside>Now the core of the project: what happens to the pixels between choosing a photo and seeing the emotion on screen. We go stage by stage.</aside>
 </section>
 <section id="pipeline">
@@ -280,7 +284,7 @@ x-connector { color: #6B7488; border-width: 2px; }
 <div class="box" style="left:840px; top:40px; width:420px; height:150px;"><h3>3 · Haar Cascade</h3><p class="mono" style="color:#CFE3FF;">(x, y, w, h)</p><p class="quiet">where the faces are</p></div>
 <div class="box" style="left:340px; top:290px; width:420px; height:150px;"><h3>4 · Prepare face</h3><p class="mono" style="color:#CFE3FF;">1 × 48 × 48 × 1</p><p class="quiet">align, crop, ÷ 255, resize</p></div>
 <div class="box hot" style="left:840px; top:290px; width:420px; height:150px;"><h3>5 · CNN + softmax</h3><p class="mono" style="color:#CFE3FF;">7 percentages</p><p class="quiet">what the face shows</p></div>
-<div class="box" style="left:1340px; top:115px; width:324px; height:250px;"><h3>6 · Annotate</h3><p class="mono" style="color:#CFE3FF;">image + 7 bars</p><p class="quiet">shown in the app</p></div>
+<div class="box" style="left:1340px; top:115px; width:324px; height:250px;"><h3>6 · Match, draw</h3><p class="mono" style="color:#CFE3FF;">overlap ≥ 0.3</p><p class="quiet">one emotion per face, then boxes and 7 bars</p></div>
 <svg class="x-conn"><path d="M260 180 L300 180 L300 115 L340 115" marker-end="url(#arrow)"/></svg>
 <svg class="x-conn"><path d="M260 300 L300 300 L300 365 L340 365" marker-end="url(#arrow)"/></svg>
 <svg class="x-conn"><path d="M760 115 L840 115" marker-end="url(#arrow)"/></svg>
@@ -288,8 +292,8 @@ x-connector { color: #6B7488; border-width: 2px; }
 <svg class="x-conn"><path d="M1260 115 L1300 115 L1300 180 L1340 180" marker-end="url(#arrow)"/></svg>
 <svg class="x-conn"><path d="M1260 365 L1300 365 L1300 300 L1340 300" marker-end="url(#arrow)"/></svg>
 </div>
-<p class="fade" style="--i:1;">Both paths meet in stage 6: Haar’s box says <b style="color:#F2F4F8;">where</b> to draw, and the CNN’s scores say <b style="color:#F2F4F8;">what</b> to write.</p>
-<aside>This is the whole pipeline on one slide. The photo splits in two. Path A makes a gray copy and runs the Haar Cascade, which only finds face positions. Path B sends the full color image into DeepFace, which prepares the face and runs the neural network. The monospace line in each box is the shape of the data at that point. The next slides go through each stage.</aside>
+<p class="fade" style="--i:1;">Both paths meet in stage 6: each Haar box takes the result of the DeepFace face it <b style="color:#F2F4F8;">overlaps most</b>. Faces that only DeepFace found are <b style="color:#F2F4F8;">kept too</b>.</p>
+<aside>This is the whole pipeline on one slide. The photo splits in two. Path A makes a gray copy and runs the Haar Cascade, which only finds face positions. Path B sends the full color image into DeepFace, which prepares each face and runs the neural network. In stage 6 the app matches the two sets of boxes by overlap, called intersection over union. An overlap of at least 0.3 counts as the same face, and each result is used only once. Faces that Haar missed but DeepFace found are kept. The monospace line in each box is the shape of the data at that point. The next slides go through each stage.</aside>
 </section>
 <section id="load-gray">
 <p class="eyebrow">Stages 1–2</p>
@@ -414,10 +418,10 @@ x-connector { color: #6B7488; border-width: 2px; }
 <p class="small"><b style="color:#F2F4F8;">6 Fit</b> — scale into 224 × 224, pad the sides with black</p>
 <p class="small"><b style="color:#F2F4F8;">3 Crop</b> — keep only the face, drop the background</p>
 <p class="small"><b style="color:#F2F4F8;">7 Model input</b> — grayscale, resize to 48 × 48</p>
-<p class="small"><b style="color:#F2F4F8;">4 Fallback</b> — no face found? use the whole image</p>
+<p class="small"><b style="color:#F2F4F8;">4 Fallback</b> — if missed, use Haar’s crop, or else the whole image</p>
 <p class="small"><b style="color:#F2F4F8;">Why 48 × 48?</b> — the model learned on 48 × 48 faces</p>
 </div>
-<aside>The app calls DeepFace.analyze on the full color image. DeepFace then prepares the face itself: it detects the face again, rotates it so the eyes are level, and crops it. Because enforce_detection is False, a photo with no face does not crash; the whole image is used instead. Pixels are divided by 255, the crop is fitted into a 224 by 224 square with black padding, and finally turned gray and shrunk to 48 by 48. That is the exact format of the FER-2013 photos the model learned from. This was checked against the DeepFace 0.0.104 source code.</aside>
+<aside>The app calls DeepFace.analyze on the full color image. DeepFace then prepares the face itself: it detects the face again, rotates it so the eyes are level, and crops it. If DeepFace misses a face that Haar found, the app cuts out the Haar box and analyzes that crop on its own, without detecting or aligning it again. Only when neither detector finds a face is the whole image used, and because enforce_detection is False, such a photo does not crash. Pixels are divided by 255, the crop is fitted into a 224 by 224 square with black padding, and finally turned gray and shrunk to 48 by 48. That is the exact format of the FER-2013 photos the model learned from. This was checked against the DeepFace 0.0.104 source code.</aside>
 </section>
 <section id="cnn">
 <p class="eyebrow">The model</p>
@@ -462,14 +466,15 @@ x-connector { color: #6B7488; border-width: 2px; }
 <h3>6 · Draw and show</h3>
 <ul class="dots" style="margin-top:16px;">
 <li>A 3 px box in the emotion’s color, with a label like “HAPPY (xx.x%)”</li>
-<li>Each face is matched to its own DeepFace result by overlap</li>
+<li>Each face is matched to its own DeepFace result by overlap (≥ 0.3)</li>
+<li>Every face is labeled; the results panel shows the <b style="color:#F2F4F8;">largest face</b></li>
 <li>BGR → RGB, then a Pillow LANCZOS thumbnail to fit the preview</li>
 <li>Each bar is score ÷ 100 × 120 px wide, in its color</li>
 <li>Results reach the window through root.after(0, …)</li>
 </ul>
 </div>
 </div>
-<aside>The last layer of the network is a softmax, so the seven outputs are probabilities that add up to one. DeepFace turns them into percentages, and the highest becomes the dominant emotion. The app matches each face box to its own DeepFace result by overlap, so every face in a group photo gets its own emotion. It then draws on a copy of the image: a colored box on each face and a filled label with the emotion and confidence. Colors are swapped from OpenCV's BGR to RGB for Pillow, the image is resized to fit the panel, and the seven bars are drawn. Everything runs on a background thread, and the final update goes through root.after, because only the main thread may change the window.</aside>
+<aside>The last layer of the network is a softmax, so the seven outputs are probabilities that add up to one. DeepFace turns them into percentages, and the highest becomes the dominant emotion. The app matches each face box to its own DeepFace result by overlap, so every face in a group photo gets its own emotion. The results panel has room for one face, so it shows the largest one. It then draws on a copy of the image: a colored box on each face and a filled label with the emotion and confidence. Colors are swapped from OpenCV's BGR to RGB for Pillow, the image is resized to fit the panel, and the seven bars are drawn. Everything runs on a background thread, and the final update goes through root.after, because only the main thread may change the window.</aside>
 </section>
 <section id="live">
 <p class="eyebrow">Live Camera mode</p>
@@ -486,16 +491,18 @@ x-connector { color: #6B7488; border-width: 2px; }
 <div class="card grow rise" style="--i:8; padding:20px;"><p class="small quiet">Frame 9</p><p class="small" style="color:#F2F4F8;">Haar</p></div>
 <div class="card grow rise" style="--i:9; padding:20px; background:#16263D; border-color:#5AA9FF;"><p class="small quiet">Frame 10</p><p class="small" style="color:#F2F4F8;">Haar</p><p class="small accent"><b>DeepFace</b></p></div>
 </div>
-<p style="margin-bottom:40px;">The CNN is the slow step, so it runs on every 5th frame. In between, the last emotion result is reused.</p>
+<p style="margin-bottom:40px;">The CNN is the slow step, so it runs on every 5th frame. In between, each face is followed by box overlap (≥ 0.1).</p>
 <div class="fade" style="--i:10; display:grid; grid-template-columns:1fr 1fr; gap:18px 64px;">
 <p class="small">Frames come from <span class="mono accent">cv2.VideoCapture(0)</span>, the default webcam</p>
 <p class="small">Haar runs on every frame (min 60 × 60 px), so boxes follow the face</p>
 <p class="small">DeepFace runs only when Haar has found a face</p>
-<p class="small">A 65% dark header bar shows the emotion, confidence and face count</p>
+<p class="small">A new face shows <span class="mono accent">...</span> until it has been analyzed</p>
+<p class="small">The header shows the largest face’s emotion and the face count</p>
 <p class="small"><span class="mono accent">cv2.waitKey(1)</span> refreshes the window; Q returns to the app</p>
-<p class="small">Both buttons are disabled while the camera is running</p>
+<p class="small">Both app buttons are disabled while the camera is running</p>
+<p class="small">Each face keeps its own label and its own 7 bars</p>
 </div>
-<aside>Live mode uses the same stages, but a webcam gives many frames per second, and the neural network is the slowest step. So the Haar Cascade runs on every frame to keep the boxes smooth, while DeepFace runs only on every fifth frame, and only if a face is visible. The last result is reused in between. The header overlay is drawn with addWeighted, a see-through blend.</aside>
+<aside>Live mode uses the same stages, but a webcam gives many frames per second, and the neural network is the slowest step. So the Haar Cascade runs on every frame to keep the boxes smooth, while DeepFace runs only on every fifth frame, and only if a face is visible. In between, each box is matched to the last results by overlap, so every face keeps its own emotion while it moves. The limit is only 0.1 here, looser than the 0.3 used for matching, because faces move between analyses. A new face shows three dots until it is analyzed. The header shows the largest face. The header overlay is drawn with addWeighted, a see-through blend.</aside>
 </section>
 <section id="dataset">
 <p class="eyebrow">Training data</p>
@@ -543,26 +550,26 @@ x-connector { color: #6B7488; border-width: 2px; }
 </section>
 <section id="run">
 <p class="eyebrow">Try it</p>
-<h2>Run it in three steps</h2>
-<div class="row" style="margin-bottom:48px;">
-<div class="card grow rise" style="--i:0;">
-<p style="font-family:'Space Grotesk', Arial, sans-serif; font-size:72px; font-weight:700; color:#5AA9FF; line-height:1;">1</p>
-<h3 style="margin-top:20px;">Create the environment</h3>
-<p class="code">python -m venv .venv</p>
+<h2 style="margin-bottom:32px;">Set it up once, then run it either way</h2>
+<div class="col" style="gap:16px; margin-bottom:32px;">
+<div class="rise" style="--i:0; display:grid; grid-template-columns:56px 400px 1fr; gap:24px; align-items:center;"><p style="font-family:'Space Grotesk', Arial, sans-serif; font-size:48px; font-weight:700; color:#5AA9FF; line-height:1;">1</p><h3 style="margin:0;">Create the environment</h3><p class="code" style="margin:0; padding:12px 20px; font-size:21px;">python -m venv .venv</p></div>
+<div class="rise" style="--i:1; display:grid; grid-template-columns:56px 400px 1fr; gap:24px; align-items:center;"><p style="font-family:'Space Grotesk', Arial, sans-serif; font-size:48px; font-weight:700; color:#5AA9FF; line-height:1;">2</p><h3 style="margin:0;">Install the packages</h3><p class="code" style="margin:0; padding:12px 20px; font-size:21px;">.venv\Scripts\python -m pip install -r requirements.txt</p></div>
+<div class="rise" style="--i:2; display:grid; grid-template-columns:56px 400px 1fr; gap:24px; align-items:center;"><p style="font-family:'Space Grotesk', Arial, sans-serif; font-size:48px; font-weight:700; color:#5AA9FF; line-height:1;">3</p><h3 style="margin:0;">Fix OpenCV</h3><p class="code" style="margin:0; padding:12px 20px; font-size:21px;">.venv\Scripts\python -m pip uninstall -y opencv-contrib-python-headless<br>.venv\Scripts\python -m pip install --force-reinstall --no-deps opencv-python==4.10.0.84</p></div>
 </div>
-<div class="card grow rise" style="--i:1;">
-<p style="font-family:'Space Grotesk', Arial, sans-serif; font-size:72px; font-weight:700; color:#5AA9FF; line-height:1;">2</p>
-<h3 style="margin-top:20px;">Install the packages</h3>
-<p class="code">.venv\Scripts\pip install -r requirements.txt</p>
+<div class="row" style="margin-bottom:28px;">
+<div class="card grow rise" style="--i:3; padding:28px 36px;">
+<h3><span class="accent">4a</span> · Desktop app</h3>
+<p class="code" style="font-size:20px; padding:12px 20px; margin:8px 0 12px;">Double-click run.bat</p>
+<p class="small">Or run <span class="mono accent" style="font-size:20px;">.venv\Scripts\python emotion_detection.py</span></p>
 </div>
-<div class="card grow rise" style="--i:2;">
-<p style="font-family:'Space Grotesk', Arial, sans-serif; font-size:72px; font-weight:700; color:#5AA9FF; line-height:1;">3</p>
-<h3 style="margin-top:20px;">Start the app</h3>
-<p class="code">Double-click run.bat</p>
+<div class="card grow rise" style="--i:4; padding:28px 36px;">
+<h3><span class="accent">4b</span> · Jupyter notebook</h3>
+<p class="code" style="font-size:20px; padding:12px 20px; margin:8px 0 12px;">.venv\Scripts\python -m pip install notebook<br>.venv\Scripts\python -m notebook emotion_detection.ipynb</p>
+<p class="small">Then choose Run All. VS Code works too, with the .venv kernel.</p>
 </div>
 </div>
-<p class="fade" style="--i:3;">Needs Windows 10 or 11, Python 3.9–3.11 and a webcam for live mode. The first install downloads TensorFlow (≈ 350 MB); the first analysis downloads the model weights (≈ 6 MB).</p>
-<aside>Setup takes three commands. Step two is the slow one because TensorFlow is large; if pip times out, run it again and it resumes from its cache. After that, double-clicking run.bat starts the app with the project's own Python.</aside>
+<p class="small fade" style="--i:5;">Needs Windows 10 or 11, Python 3.11 (64-bit) and a webcam for live mode. The first install downloads TensorFlow (≈ 350 MB); the first analysis downloads the model weights (≈ 6 MB).</p>
+<aside>Steps one to three are done only once. Step two is the slow one because TensorFlow is large; if pip times out, run it again. Step three is needed because DeepFace also installs a second copy of OpenCV that cannot open windows, which can break Live Camera. After that there are two ways to start. Double-clicking run.bat opens the desktop app. The Jupyter notebook has the same code split into 12 explained steps; run all the cells, and the last one opens the same app window. The notebook is best for explaining the code, and run.bat is best for a quick demo.</aside>
 </section>
 <section id="closing" class="cover">
 <p class="eyebrow rise" style="--i:0;">Facial Emotion Recognition System</p>
