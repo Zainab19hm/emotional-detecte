@@ -26,7 +26,7 @@ face_cascade = cv2.CascadeClassifier(cascade_path)
 # ── Emotion Dictionaries & Colors ─────────────────────────────
 # Colors in BGR for OpenCV
 emotion_bgr = {
-    'happy':    (46, 204, 113),   # Green
+    'happy':    (113, 204, 46),   # Green
     'sad':      (219, 152, 52),   # Blue
     'angry':    (60, 76, 231),    # Red
     'surprise': (15, 196, 241),   # Yellow
@@ -502,7 +502,7 @@ class EmotionDetectionApp:
         # ── Bottom Status Bar ─────────────────────────────────
         self.bottom_bar = tk.Label(
             self.root,
-            text=" Antigravity AI Emotion Detection System | Student Project Ready",
+            text=" AI Emotion Detection System | Student Project",
             font=("Segoe UI", 9),
             bg="#15171e",
             fg="#6b7280",
